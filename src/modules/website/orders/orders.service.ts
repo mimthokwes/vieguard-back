@@ -1,7 +1,7 @@
 import { prisma } from "../../../config/prisma";
 import { generateOrderNumber } from "../../../shared/utils/orderNumber";
 import { checkRentalAvailability } from "../../../shared/services/rentalAvailability";
-import { dispatchNotification } from "../../../shared/services/notificationDispatcher";
+import { dispatchNotification, notifyAllAdmins } from "../../../shared/services/notificationDispatcher";
 import { scheduleOrderAutoCancel } from "../../../jobs/auto-cancel-order.job";
 import { AppError } from "../../../middlewares/error-handler";
 
@@ -11,6 +11,7 @@ export class WebsiteOrdersService {
       orderType,
       requiresProduction,
       notes,
+      deadlineDate,
       items,
       rentalDetail,
       customDetail,
@@ -79,6 +80,7 @@ export class WebsiteOrdersService {
         requiresProduction: Boolean(requiresProduction),
         status: "pending",
         totalPrice,
+        deadlineDate: deadlineDate ? new Date(deadlineDate) : null,
         expiredAt,
         notes,
         items: {
@@ -153,18 +155,13 @@ export class WebsiteOrdersService {
     // Schedule auto-cancel check 2 days after order placement
     scheduleOrderAutoCancel(order.id, expiredAt);
 
-    // Notify admins of new incoming order
-    const admins = await prisma.admin.findMany({ select: { id: true } });
-    for (const admin of admins) {
-      await dispatchNotification({
-        recipientType: "admin",
-        recipientId: admin.id,
-        type: "ORDER_NEW",
-        title: "Pesanan Baru Diterima",
-        message: `Pesanan ${order.orderNumber} (${order.orderType}) telah dibuat oleh pelanggan.`,
-        relatedOrderId: order.id,
-      });
-    }
+    // Notify admins of new incoming order (broadcast 1x to all admin devices)
+    await notifyAllAdmins({
+      type: "ORDER_NEW",
+      title: "Pesanan Baru Diterima",
+      message: `Pesanan ${order.orderNumber} (${order.orderType}) telah dibuat oleh pelanggan.`,
+      relatedOrderId: order.id,
+    });
 
     return order;
   }

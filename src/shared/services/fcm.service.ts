@@ -75,8 +75,10 @@ export class FcmService {
         data: dataPayload,
         android: {
           priority: 'high',
+          collapseKey: payload.orderId ? `order_${payload.orderId}` : (payload.conversationId ? `chat_${payload.conversationId}` : undefined),
           notification: {
             channelId,
+            tag: payload.orderId ? `order_${payload.orderId}` : (payload.conversationId ? `chat_${payload.conversationId}` : undefined),
             sound: 'default',
             priority: 'max',
             defaultVibrateTimings: true,
@@ -104,6 +106,73 @@ export class FcmService {
       }
     } catch (err) {
       console.error('[FCM] Gagal mengirim broadcast push notification ke admin:', err);
+    }
+  }
+
+  /**
+   * Mengirim Push Notification FCM khusus ke perangkat milik admin tertentu
+   */
+  static async sendToAdmin(adminId: string | bigint, payload: FcmPayload) {
+    const messaging = getFirebaseMessaging();
+    if (!messaging) {
+      return;
+    }
+
+    try {
+      const tokens = await redis.smembers(`fcm:admin:${adminId.toString()}`);
+      if (!tokens || tokens.length === 0) {
+        return;
+      }
+
+      const channelId = payload.channelId || 'vieguard_orders_channel';
+      const dataPayload: Record<string, string> = {
+        title: payload.title,
+        body: payload.body,
+        ...(payload.data || {}),
+      };
+      if (payload.orderId) dataPayload.orderId = payload.orderId;
+      if (payload.conversationId) dataPayload.conversationId = payload.conversationId;
+
+      const response = await messaging.sendEachForMulticast({
+        tokens,
+        notification: {
+          title: payload.title,
+          body: payload.body,
+        },
+        data: dataPayload,
+        android: {
+          priority: 'high',
+          collapseKey: payload.orderId ? `order_${payload.orderId}` : (payload.conversationId ? `chat_${payload.conversationId}` : undefined),
+          notification: {
+            channelId,
+            tag: payload.orderId ? `order_${payload.orderId}` : (payload.conversationId ? `chat_${payload.conversationId}` : undefined),
+            sound: 'default',
+            priority: 'max',
+            defaultVibrateTimings: true,
+            color: '#8E0A20',
+          },
+        },
+      });
+
+      const staleTokens: string[] = [];
+      response.responses.forEach((res, idx) => {
+        if (!res.success && res.error) {
+          const code = res.error.code;
+          if (
+            code === 'messaging/invalid-registration-token' ||
+            code === 'messaging/registration-token-not-registered'
+          ) {
+            staleTokens.push(tokens[idx]);
+          }
+        }
+      });
+
+      if (staleTokens.length > 0) {
+        await redis.srem(`fcm:admin:${adminId.toString()}`, ...staleTokens);
+        await redis.srem(this.ALL_ADMINS_KEY, ...staleTokens);
+      }
+    } catch (err) {
+      console.error(`[FCM] Gagal mengirim push notification ke admin ${adminId}:`, err);
     }
   }
 

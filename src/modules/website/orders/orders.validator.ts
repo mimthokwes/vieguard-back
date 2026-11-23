@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const createOrderSchema = z.object({
   orderType: z.enum(['beli', 'sewa', 'custom']),
   requiresProduction: z.boolean().default(false),
+  deadlineDate: z.string().optional(),
   notes: z.string().optional(),
   items: z.array(
     z.object({

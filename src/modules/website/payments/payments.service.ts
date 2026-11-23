@@ -1,6 +1,6 @@
 import { prisma } from '../../../config/prisma';
 import { AppError } from '../../../middlewares/error-handler';
-import { dispatchNotification } from '../../../shared/services/notificationDispatcher';
+import { dispatchNotification, notifyAllAdmins } from '../../../shared/services/notificationDispatcher';
 import { MidtransService } from '../../../shared/services/midtrans.service';
 
 export interface CreateSnapOptions {
@@ -46,18 +46,13 @@ export class WebsitePaymentsService {
       },
     });
 
-    // Notify admins of new proof of payment
-    const admins = await prisma.admin.findMany({ select: { id: true } });
-    for (const admin of admins) {
-      await dispatchNotification({
-        recipientType: 'admin',
-        recipientId: admin.id,
-        type: 'PAYMENT_PROOF_UPLOADED',
-        title: 'Bukti Pembayaran Diunggah',
-        message: `Bukti transfer (${data.paymentType}) untuk pesanan ${order.orderNumber} diunggah oleh pelanggan.`,
-        relatedOrderId: order.id,
-      });
-    }
+    // Notify admins of new proof of payment (broadcast 1x to all admin devices)
+    await notifyAllAdmins({
+      type: 'PAYMENT_PROOF_UPLOADED',
+      title: 'Bukti Pembayaran Diunggah',
+      message: `Bukti transfer (${data.paymentType}) untuk pesanan ${order.orderNumber} diunggah oleh pelanggan.`,
+      relatedOrderId: order.id,
+    });
 
     return payment;
   }
