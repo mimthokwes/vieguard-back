@@ -25,7 +25,7 @@ const storage = multer.diskStorage({
     else if (file.fieldname === 'proofImage') folder = 'uploads/payments';
     else if (file.fieldname === 'rentalImage' || file.fieldname === 'agreementPhoto') folder = 'uploads/rentals';
     else if (file.fieldname === 'refundProof') folder = 'uploads/payments';
-    else if (file.fieldname === 'orderPhotos') folder = 'uploads/orders';
+    else if (file.fieldname === 'orderPhotos' || file.fieldname === 'referencePhotos') folder = 'uploads/orders';
     
     cb(null, path.resolve(process.cwd(), folder));
   },

@@ -59,3 +59,14 @@ export const getStatusHistory = async (req: AuthenticatedUserRequest, res: Respo
     next(error);
   }
 };
+
+export const uploadReferencePhotos = async (req: AuthenticatedUserRequest, res: Response, next: NextFunction) => {
+  try {
+    const files = (req.files as Express.Multer.File[]) ?? [];
+    const imageUrls = files.map((f) => `/uploads/orders/${f.filename}`);
+    return sendSuccess(res, 'Foto referensi berhasil diunggah', { imageUrls }, 201);
+  } catch (error) {
+    next(error);
+  }
+};
+

@@ -229,6 +229,25 @@
         }
       }
     },
+    "/api/v0/website/orders/reference-photos": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/v0/website/orders/": {
       "post": {
         "description": "",

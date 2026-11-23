@@ -109,6 +109,20 @@ export class WebsiteOrdersService {
               },
             }
           : {}),
+        ...(customDetail?.referencePhotoUrls && customDetail.referencePhotoUrls.length > 0
+          ? {
+              orderPhotos: {
+                createMany: {
+                  data: customDetail.referencePhotoUrls.map((url: string, idx: number) => ({
+                    category: 'referensi',
+                    title: `Foto Referensi ${idx + 1}`,
+                    imageUrl: url,
+                    isPublic: true,
+                  })),
+                },
+              },
+            }
+          : {}),
         ...(Array.isArray(orderSizeEntries) && orderSizeEntries.length > 0
           ? {
               orderSizeEntries: {
@@ -132,6 +146,7 @@ export class WebsiteOrdersService {
         rental: true,
         customOrderDetail: true,
         orderSizeEntries: true,
+        orderPhotos: true,
       },
     });
 

@@ -27,6 +27,7 @@ export const createOrderSchema = z.object({
       designDescription: z.string().optional(),
       jenisJenjang: z.string().optional(),
       consultationNote: z.string().optional(),
+      referencePhotoUrls: z.array(z.string()).optional(),
     })
     .optional(),
   orderSizeEntries: z
